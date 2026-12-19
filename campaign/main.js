@@ -1,4 +1,4 @@
-// Stratarium campaign mode: the slow war of logistics. 3D scene, UI and turn flow.
+// Stratarium campaign mode: the standard game of logistics and siege. 3D scene, UI and turn flow.
 // Rules and the CPU commander live in rules.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -814,16 +814,17 @@ const RULES = `<div class="rules">
 <p><b>Recon.</b> Airfields fly recon over a zone: roads and rails show exactly, buildings only as rough "?" areas, wider on bigger maps. Shots into a zone scouted in the last two turns land true; others may land a tile off.</p>
 <p><b>The HQ.</b> HE shells only strip its sandbags. Concrete and the core need heavy shells from siege howitzers, fed by a level 2 factory set to heavy shells. While a working factory can reach it, the HQ restores 2 sandbags and 1 concrete a turn. So: find it, cut its supply lines, scout it, and siege it.</p>
 <p><b>Controls.</b> Left-drag rotates (or draws, with a road or rail tool), right-drag pans, scroll zooms. R rotates buildings. Enter fires. Tab switches sector.</p></div>`;
+const duelLink = location.hash === '#duel';
 function showMenu() {
   screen(`<div class="card">
-  <p class="sub" style="margin:0"><a href="index.html" style="color:var(--brass)">← Classic mode</a></p>
+  <p class="sub" style="margin:0"><a href="index.html" style="color:var(--brass)">← Main menu</a></p>
   <h1 class="title" style="font-size:clamp(40px,8vw,80px)">Stratarium</h1>
-  <p class="sub">Campaign: the slow war of logistics. Build an industrial base on a big map, lay roads, rails and bridges, and bring down the enemy's headquarters.</p>
+  <p class="sub">${duelLink ? 'Duel: the campaign for two commanders.' : 'Campaign: the standard game.'} Build an industrial base on a big map, lay roads, rails and bridges, and bring down the enemy's headquarters.</p>
   <h4 style="margin:0 0 6px;color:var(--dim);font-weight:500">Map size</h4>
   <div class="seg">${[20, 30, 40].map(s => `<button data-act="msize" data-s="${s}" class="${menuSize === s ? 'on' : ''}">${s} × ${s}<small>${s === 20 ? '1 river, ~30 rounds' : s === 30 ? '2 rivers, ~40 rounds' : '2 rivers, ~40+ rounds'}</small></button>`).join('')}</div>
   <div class="modes" style="margin-top:12px">
-    <div class="mode"><h3>Versus CPU</h3><div class="seg">${['Recruit', 'Veteran', 'Marshal'].map((n, i) => `<button data-act="diff" data-d="${i}" class="${menuDiff === i ? 'on' : ''}">${n}</button>`).join('')}</div><button class="red big" data-act="start" data-mode="cpu">Begin campaign</button></div>
-    <div class="mode"><h3>Two commanders</h3><p>Hot seat on one screen.</p><button class="big" data-act="start" data-mode="pvp">Begin duel</button></div>
+    <div class="mode"${duelLink ? '' : ' style="border-color:var(--brass)"'}><h3>Versus CPU</h3><div class="seg">${['Recruit', 'Veteran', 'Marshal'].map((n, i) => `<button data-act="diff" data-d="${i}" class="${menuDiff === i ? 'on' : ''}">${n}</button>`).join('')}</div><button class="red big" data-act="start" data-mode="cpu">Begin campaign</button></div>
+    <div class="mode"${duelLink ? ' style="border-color:var(--brass);order:-1"' : ''}><h3>Duel</h3><p>Two commanders, hot seat on one screen.</p><button class="big" data-act="start" data-mode="pvp">Begin duel</button></div>
   </div>
   ${S && (S.phase === 'play' || S.phase === 'deploy') ? '<div class="row" style="margin-top:12px"><button data-act="resume">Return to the current campaign</button></div>' : ''}
   <details><summary>How the campaign works</summary>${RULES}</details></div>`);

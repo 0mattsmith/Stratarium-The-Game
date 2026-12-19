@@ -1,11 +1,14 @@
 # Stratarium - The Game
 
-A 3D turn-based artillery and logistics game set on a muddy First World War style front. Hide your mines, power station, ammo factories, rail yard and gun batteries on a 10×10 grid, then shell the enemy's grid by coordinates. Destroy every enemy ammo factory, coal mine and iron mine to win.
+A 3D turn-based artillery and logistics game set on a muddy First World War style front. Hide your works, find the enemy's, and shell them by coordinates.
 
-- 1 player against a CPU commander (Recruit, Veteran or Marshal)
-- 2 players hot seat on one screen
+Three modes:
 
-**Campaign mode** (`campaign.html`) is the slow war: 20×20 to 40×40 maps with rivers, buildings you size, upgrade and fit out, roads and rails you draw yourself (with bridges), trucks and trains that carry everything through your HQ, recon planes that only give rough areas, and a fortified HQ. To take an enemy HQ you cut the roads feeding its repairs, photograph it so your shells land true, then break its concrete with siege howitzers.
+- **Quick Match**: the fast-paced game on a 10×10 grid, against a CPU commander (Recruit, Veteran or Marshal) or a friend on the same screen.
+- **Campaign**: the standard game, against the CPU.
+- **Duel**: the campaign for two players, hot seat on one screen.
+
+The campaign (`campaign.html`) is played on 20×20 to 40×40 maps with rivers, buildings you size, upgrade and fit out, roads and rails you draw yourself (with bridges), trucks and trains that carry everything through your HQ, recon planes that only give rough areas, and a fortified HQ. To take an enemy HQ you cut the roads feeding its repairs, photograph it so your shells land true, then break its concrete with siege howitzers.
 
 ## Running it
 

@@ -899,15 +899,16 @@ const RULES = `<div class="rules">
 function showMenu() {
   screen(`<div class="card">
     <h1 class="title">Stratarium</h1>
-    <p class="sub">A war of industry on a 10 × 10 front. Hide your works, find theirs, and shell the enemy's factories and mines into the mud.</p>
+    <p class="sub">A war of industry on the Western Front. Hide your works, find theirs, and shell the enemy's factories and mines into the mud.</p>
     <div class="modes">
-      <div class="mode"><h3>Versus CPU</h3><p>Face an enemy commander. A Recruit fires half-blind, a Veteran hunts methodically, a Marshal also uses flares and starts better supplied.</p>
+      <div class="mode"><h3>Quick Match</h3><p>Fast-paced: a 10×10 grid and a battle over in minutes. Hide your mines and factories, then shell the enemy by coordinates. A Recruit fires half-blind, a Veteran hunts methodically, a Marshal also uses flares.</p>
         <div class="seg">${['Recruit', 'Veteran', 'Marshal'].map((n, i) => `<button data-act="diff" data-d="${i}" class="${(S?.diff ?? menuDiff) === i ? 'on' : ''}">${n}</button>`).join('')}</div>
-        <button class="red big" data-act="start" data-mode="cpu">Take command</button></div>
-      <div class="mode"><h3>Campaign</h3><p>The slow war: big maps with rivers, roads, rails and bridges, upgrades, recon planes and an HQ to besiege.</p>
+        <button class="red big" data-act="start" data-mode="cpu">Take command</button>
+        <button data-act="start" data-mode="pvp">Two players, hot seat</button></div>
+      <div class="mode"><h3>Campaign</h3><p>The standard game against a CPU commander: big maps with rivers, roads, rails and bridges, upgrades, recon planes and an HQ to besiege.</p>
         <a class="btnlink" href="campaign.html">Open campaign</a></div>
-      <div class="mode"><h3>Two commanders</h3><p>Hot seat on one screen. Pass the device between turns, the other player looks away.</p>
-        <button class="big" data-act="start" data-mode="pvp">Start a duel</button></div>
+      <div class="mode"><h3>Duel</h3><p>The campaign for two commanders, hot seat on one screen. Pass the device between turns while the other player looks away.</p>
+        <a class="btnlink" href="campaign.html#duel">Start a duel</a></div>
     </div>
     ${resumeAvailable() ? '<div class="row" style="margin-top:12px"><button data-act="resume">Return to the current battle</button></div>' : ''}
     <details><summary>How to play</summary>${RULES}</details>
