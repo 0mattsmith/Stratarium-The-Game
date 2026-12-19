@@ -904,11 +904,10 @@ function showMenu() {
       <div class="mode"><h3>Quick Match</h3><p>Fast-paced: a 10×10 grid and a battle over in minutes. Hide your mines and factories, then shell the enemy by coordinates. A Recruit fires half-blind, a Veteran hunts methodically, a Marshal also uses flares.</p>
         <div class="seg">${['Recruit', 'Veteran', 'Marshal'].map((n, i) => `<button data-act="diff" data-d="${i}" class="${(S?.diff ?? menuDiff) === i ? 'on' : ''}">${n}</button>`).join('')}</div>
         <button class="red big" data-act="start" data-mode="cpu">Take command</button>
-        <button data-act="start" data-mode="pvp">Two players, hot seat</button></div>
-      <div class="mode"><h3>Campaign</h3><p>The standard game against a CPU commander: big maps with rivers, roads, rails and bridges, upgrades, recon planes and an HQ to besiege.</p>
-        <a class="btnlink" href="campaign.html">Open campaign</a></div>
-      <div class="mode"><h3>Duel</h3><p>The campaign for two commanders, hot seat on one screen. Pass the device between turns while the other player looks away.</p>
-        <a class="btnlink" href="campaign.html#duel">Start a duel</a></div>
+        <button data-act="start" data-mode="pvp">Duel <small>(two players, hot seat)</small></button></div>
+      <div class="mode"><h3>Campaign</h3><p>The full war: big maps with rivers, roads, rails and bridges, upgrades, recon planes and an HQ to besiege.</p>
+        <a class="btnlink" href="campaign.html" style="background:#7d2b1d;border-color:#b2462f">Versus CPU</a>
+        <a class="btnlink" href="campaign.html#duel">Multiplayer <small>(two players, hot seat)</small></a></div>
     </div>
     ${resumeAvailable() ? '<div class="row" style="margin-top:12px"><button data-act="resume">Return to the current battle</button></div>' : ''}
     <details><summary>How to play</summary>${RULES}</details>
