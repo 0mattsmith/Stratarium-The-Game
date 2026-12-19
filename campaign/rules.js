@@ -13,7 +13,7 @@ export const BT = {
   coal:     { name: 'Coal mine', sizes: [[1, 1], [2, 2]], cost: [{ iron: 6 }, { iron: 14, coal: 4 }], time: [1, 2], seam: 'coal', info: 'Digs 3 coal a turn for every coal seam it covers.' },
   iron:     { name: 'Iron mine', sizes: [[1, 1], [2, 2]], cost: [{ iron: 6 }, { iron: 14, coal: 4 }], time: [1, 2], seam: 'iron', info: 'Digs 3 iron a turn for every iron seam it covers.' },
   power:    { name: 'Power station', sizes: [[2, 1], [2, 2], [3, 2]], cost: [{ iron: 10, coal: 2 }, { iron: 18, coal: 4 }, { iron: 28, coal: 6 }], time: [1, 2, 3], out: [4, 9, 15], info: 'Burns 1 coal for every 3 MW it makes.' },
-  factory:  { name: 'Ammo factory', sizes: [[2, 2], [3, 2], [3, 3]], cost: [{ iron: 14, coal: 4 }, { iron: 24, coal: 6 }, { iron: 36, coal: 10 }], time: [1, 2, 3], lines: [2, 3, 5], info: 'Each line turns 1 coal, 1 iron and 2 MW into 2 shells. From level 2 it can make heavy shells instead.' },
+  factory:  { name: 'Ammo factory', sizes: [[2, 2], [3, 2], [3, 3]], cost: [{ iron: 14, coal: 4 }, { iron: 24, coal: 6 }, { iron: 36, coal: 10 }], time: [1, 2, 3], lines: [2, 3, 5], info: 'Each line turns 1 coal, 1 iron and 2 MW into 1 shell a turn. Shells wait at the factory until you collect them, and a hit destroys some of them. From level 2 it can make heavy shells instead.' },
   battery:  { name: 'Artillery battery', sizes: [[1, 1]], cost: [{ iron: 8, coal: 2 }], time: [1], info: 'Fires one HE shell per level each turn. Needs a supply route.' },
   siege:    { name: 'Siege howitzer', sizes: [[2, 2]], cost: [{ iron: 34, coal: 10 }], time: [3], info: 'Fires heavy shells (4 damage) that crack concrete. The only gun that can break an HQ.' },
   depot:    { name: 'Truck depot', sizes: [[2, 1]], cost: [{ iron: 8 }], time: [1], info: '4 trucks per level. Trucks carry 3 loads a turn on short roads, less on long ones.' },
@@ -174,6 +174,14 @@ export function supply(p) {
   }
   return res;
 }
+export const stockCap = b => 3 * BT.factory.lines[b.si] * b.lvl; // about three turns of output
+export const ready4pick = b => b.type === 'factory' && !dead(b) && b.stock && (b.stock.he > 0 || b.stock.heavy > 0);
+export function collect(p, b) {
+  if (!ready4pick(b)) return null;
+  const g = { he: b.stock.he, heavy: b.stock.heavy }; p.res.shells += g.he; p.res.heavy += g.heavy; b.stock.he = 0; b.stock.heavy = 0; return g;
+}
+export function collectAll(p) { const t = { he: 0, heavy: 0 }; for (const b of p.b) { const g = collect(p, b); if (g) { t.he += g.he; t.heavy += g.heavy; } } return t; }
+export const stockOf = p => p.b.reduce((t, b) => (b.type === 'factory' && b.stock && !dead(b) ? { he: t.he + b.stock.he, heavy: t.heavy + b.stock.heavy } : t), { he: 0, heavy: 0 });
 export const connected = (sup, b) => b.type === 'hq' || sup.road[b.id] !== undefined || sup.rail[b.id] !== undefined;
 
 /* ---------------- economy ---------------- */
@@ -206,23 +214,26 @@ export function economy(p) {
   // power
   let mw = 0; for (const b of p.b) if (b.type === 'power' && ready(b) && connected(sup, b)) mw += BT.power.out[b.si] * lvlMult(b) * effMult(b) * health(b);
   mw = Math.floor(mw); const burn = Math.min(p.res.coal, Math.ceil(mw / 3)); mw = Math.min(mw, burn * 3); p.res.coal -= burn; rep.mw = mw; rep.burn = burn; p.mw = mw;
-  // factories
-  let power = mw; let shells = 0, heavy = 0;
+  // factories: output waits in the factory's store until it is collected
+  let power = mw; rep.shells = 0; rep.heavy = 0;
   for (const b of p.b) {
-    if (b.type !== 'factory' || !ready(b) || !connected(sup, b) || b.mode === 'idle') continue;
+    if (b.type !== 'factory') continue;
+    b.stock = b.stock || { he: 0, heavy: 0, cHe: 0, cHv: 0 };
+    if (!ready(b) || !connected(sup, b) || b.mode === 'idle') continue;
     let lines = Math.max(1, Math.round(BT.factory.lines[b.si] * lvlMult(b) * effMult(b) * health(b)));
-    let ran = 0;
+    const cap = stockCap(b); let ran = 0, he = 0, hv = 0, full = false;
     for (let l = 0; l < lines; l++) {
-      if (b.mode === 'heavy' && b.lvl >= 2) { if (power >= 3 && p.res.iron >= 2 && p.res.coal >= 1) { power -= 3; p.res.iron -= 2; p.res.coal -= 1; heavy++; ran++; } }
-      else if (power >= 2 && p.res.iron >= 1 && p.res.coal >= 1) { power -= 2; p.res.iron--; p.res.coal--; shells += 2; ran++; }
+      if (b.stock.he + b.stock.heavy + he + hv >= cap) { full = true; break; }
+      if (b.mode === 'heavy' && b.lvl >= 2) { if (power >= 3 && p.res.iron >= 2 && p.res.coal >= 1) { power -= 3; p.res.iron -= 2; p.res.coal -= 1; hv++; ran++; } }
+      else if (power >= 2 && p.res.iron >= 1 && p.res.coal >= 1) { power -= 2; p.res.iron--; p.res.coal--; he++; ran++; }
     }
-    rep.lines.push({ id: b.id, lines, ran });
+    // finished shells also go through the HQ dump
+    b.stock.cHe += he * hqEff; b.stock.cHv += hv * hqEff;
+    const wHe = Math.floor(b.stock.cHe + 1e-9), wHv = Math.floor(b.stock.cHv + 1e-9);
+    b.stock.cHe -= wHe; b.stock.cHv -= wHv; b.stock.he += wHe; b.stock.heavy += wHv;
+    rep.shells += wHe; rep.heavy += wHv;
+    rep.lines.push({ id: b.id, lines, ran, full });
   }
-  const shellEff = hqEff; // finished shells also go through the HQ dump
-  const sv = shells * shellEff + p.carry.shells, hv = heavy * shellEff + p.carry.heavy;
-  p.res.shells += Math.floor(sv); p.carry.shells = sv - Math.floor(sv);
-  p.res.heavy += Math.floor(hv); p.carry.heavy = hv - Math.floor(hv);
-  rep.shells = Math.floor(sv); rep.heavy = Math.floor(hv);
   // HQ self-repair while it is supplied by at least one working factory
   if (hq && !dead(hq)) {
     const fed = p.b.some(b => b.type === 'factory' && ready(b) && connected(sup, b));
@@ -245,7 +256,7 @@ export function guns(p) {
   }
   return g;
 }
-export function planCost(plan) { const he = plan.filter(s => s.kind === 'he').length, hv = plan.filter(s => s.kind === 'heavy').length; return { he, hv, bat: Math.max(0, he - FIELD_SHOTS), shells: Math.max(0, he - FIELD_SHOTS), heavy: hv }; }
+export function planCost(plan) { const he = plan.filter(s => s.kind === 'he').length, hv = plan.filter(s => s.kind === 'heavy').length; return { he, hv, bat: Math.max(0, he - FIELD_SHOTS), shells: he, heavy: hv }; } // every HE shot, field gun or battery, uses a shell
 export function planOk(p, plan, g = guns(p)) { const c = planCost(plan); return c.he <= g.he + g.batteries.length && c.shells <= p.res.shells && c.hv <= g.sieges.length && c.heavy <= p.res.heavy; }
 export const spotted = (A, c, r, turn) => A.intel.spots.some(s => s.until >= turn && Math.abs(s.c - c) <= s.rad && Math.abs(s.r - r) <= s.rad);
 
@@ -271,6 +282,7 @@ export function shell(A, D, c, r, kind, turn) {
   } else if (b) {
     const i = b.tiles.findIndex(t => t[0] === x && t[1] === y); const before = b.hp[i];
     b.hp[i] = Math.max(0, b.hp[i] - dmg); out.res = 'hit'; out.type = b.type; out.destroyed = dead(b); out.bid = b.id; out.armoured = before > 0 && b.hp[i] > 0;
+    if (b.type === 'factory' && b.stock && (b.stock.he || b.stock.heavy)) { const f = out.destroyed ? 1 : .5; const l = { he: Math.ceil(b.stock.he * f), heavy: Math.ceil(b.stock.heavy * f) }; b.stock.he -= l.he; b.stock.heavy -= l.heavy; if (l.he || l.heavy) out.lostStock = l; }
     A.stats.hits++;
   } else if (n && (n.road === 1 || n.rail === 1)) {
     breakNet(x, y); out.res = 'net'; out.net = { ...n }; out.bridge = isWater(D, x, y); A.stats.hits++;
@@ -368,6 +380,7 @@ export function aiDeploy(p) { // HQ placement
 export function aiBuild(p, turn, warOn, diff) {
   const hq = hqOf(p); if (!hq || dead(hq)) return [];
   const acts = []; const hc = [hq.c + 1, hq.r + 1];
+  collectAll(p);
   const count = t => p.b.filter(b => b.type === t && !dead(b)).length;
   const sTurn = MAPS[p.map.size].mob + (diff === 0 ? 9 : diff === 1 ? 3 : 2);
   const saving = warOn && turn >= sTurn && !p.b.some(b => b.type === 'siege');
@@ -445,7 +458,7 @@ export function aiTargets(A, D, turn, diff) {
   let hvShots = Math.min(g.sieges.length, A.res.heavy);
   if (hq) for (let i = 0; i < hvShots; i++) add(hq.c + 1 + (i % 3) - 1, hq.r + 1, 'heavy');
   else hvShots = 0;
-  let heShots = g.he + Math.min(g.batteries.length, A.res.shells);
+  let heShots = Math.min(g.he + g.batteries.length, A.res.shells);
   const cands = [];
   const score = (c, r) => {
     const k = K(c, r); const s = A.shots[k]; let v = Math.random() * .5;

@@ -748,6 +748,7 @@ function baseTab(p) {
       if (R.hurt(b)) html += `<div class="row" style="margin-top:6px"><button data-act="repair" ${R.canAfford(p, R.REPAIR.section) ? '' : 'disabled'}>${R.dead(b) ? 'Rebuild' : 'Repair'} a section · ${R.costText(R.REPAIR.section)}</button></div>`;
       if (!R.dead(b) && b.lvl < R.MAX_LEVEL) html += `<div class="row" style="margin-top:6px"><button data-act="upgrade" ${R.canAfford(p, R.upgradeCost(b)) && b.build <= 0 ? '' : 'disabled'}>Upgrade to level ${b.lvl + 1} · ${R.costText(R.upgradeCost(b))}</button></div><p>${upgradeText(b)}</p>`;
       if (!b.fit && !R.dead(b)) html += `<h4>Fit-out (one per building)</h4>${Object.entries(R.FITS).filter(([k]) => !(k === 'eff' && ['battery', 'siege'].includes(b.type))).map(([k, f]) => `<div class="row" style="margin-top:4px"><button data-act="fit" data-f="${k}" ${R.canAfford(p, f.cost) ? '' : 'disabled'}>${f.name} · ${R.costText(f.cost)}<small style="display:block;color:var(--dim)">${f.info}</small></button></div>`).join('')}`;
+      if (b.type === 'factory' && !R.dead(b)) { const st = b.stock || { he: 0, heavy: 0 }; html += `<h4>Store</h4><p>${st.he} HE${st.heavy ? ` and ${st.heavy} heavy` : ''} ready of ${R.stockCap(b)} capacity. A full store stops the lines, and a hit destroys half of it.</p>${R.ready4pick(b) ? `<div class="row"><button class="red" data-act="collect" data-id="${b.id}">Collect ${collectText(st)}</button></div>` : ''}`; }
       if (b.type === 'factory') html += `<h4>Production</h4><div class="seg">${[['he', 'HE shells'], ['heavy', 'Heavy shells'], ['idle', 'Idle']].map(([m, n]) => `<button data-act="fmode" data-m="${m}" class="${b.mode === m ? 'on' : ''}" ${m === 'heavy' && b.lvl < 2 ? 'disabled' : ''}>${n}${m === 'heavy' && b.lvl < 2 ? '<small>level 2</small>' : ''}</button>`).join('')}</div>`;
       if (sup.road[b.id] === undefined && sup.rail[b.id] === undefined && !R.dead(b)) html += `<div class="row" style="margin-top:6px"><button data-act="autoroute">Lay a road to the HQ · ${routeQuote(p, b)}</button></div>`;
       html += `<div class="row" style="margin-top:10px"><button class="sm" data-act="demolish">Demolish (40% back)</button><button class="sm" data-act="desel">Done</button></div>`;
@@ -756,7 +757,8 @@ function baseTab(p) {
   }
   const broken = R.brokenNet(p); const bcost = broken.reduce((s, [c, r, k]) => s + R.netCost(p, c, r, k).iron, 0);
   const rep = p.report;
-  return `<h4 style="border:0;margin-top:4px;padding-top:0">Your works</h4>
+  const waiting = R.stockOf(p);
+  return `${waiting.he || waiting.heavy ? `<div class="row" style="margin-bottom:8px"><button class="red" data-act="collectall">Collect ${collectText(waiting)} from your factories</button></div>` : ''}<h4 style="border:0;margin-top:4px;padding-top:0">Your works</h4>
   <div class="worklist">${p.b.map(b => { const cut = b.type !== 'hq' && !R.connected(sup, b) && !R.dead(b); return `<button class="sm" data-act="pick" data-id="${b.id}">${esc(bName(b))}${b.lvl > 1 ? ' L' + b.lvl : ''} <span class="${cut || R.dead(b) ? 'warn' : ''}">${b.build > 0 ? 'building' : R.dead(b) ? 'ruined' : cut ? 'cut off' : Math.round(R.health(b) * 100) + '%'}</span></button>`; }).join('')}</div>
   ${broken.length ? `<div class="row" style="margin-top:6px"><button data-act="fixall" ${p.res.iron >= bcost ? '' : 'disabled'}>Repair ${broken.length} broken road/rail tile${broken.length > 1 ? 's' : ''} · ${bcost} iron</button></div>` : '<p>All roads and rails intact.</p>'}
   <label class="tog"><input type="checkbox" id="supplyView" ${ui.supplyView ? 'checked' : ''}> Show supply rings (green road, blue rail, red cut off)</label>
@@ -779,11 +781,12 @@ function warTab(p) {
   const E = S.players[1 - p.i]; const hq = p.intel.hq;
   return `${ts.fired ? '<p>Salvo away. You can still build, repair and fly recon, then end your turn.</p>' : `<p>Plot shots on the enemy sector. Shots outside a recently scouted zone may land a tile off.</p>
   <div class="seg">
-    <button data-act="mode" data-m="he" class="${ui.mode === 'he' ? 'on' : ''}">HE shell<small>${g.he} free + ${g.batteries.length} battery</small></button>
+    <button data-act="mode" data-m="he" class="${ui.mode === 'he' ? 'on' : ''}">HE shell<small>${g.he} field + ${g.batteries.length} battery · 1 shell each</small></button>
     <button data-act="mode" data-m="heavy" class="${ui.mode === 'heavy' ? 'on' : ''}" ${g.sieges.length ? '' : 'disabled'}>Heavy shell<small>${g.sieges.length} siege gun${g.sieges.length === 1 ? '' : 's'}</small></button>
     <button data-act="mode" data-m="recon" class="${ui.mode === 'recon' ? 'on' : ''}" ${flights && p.res.coal >= 1 ? '' : 'disabled'}>Recon flight<small>${flights} left · 1 coal</small></button>
   </div>
   <div class="plan">${ts.plan.length ? ts.plan.map((s, i) => `<span class="pin">${R.coordName(s.c, s.r)} ${s.kind === 'heavy' ? 'heavy' : 'HE'}<button data-act="unplot" data-i="${i}" aria-label="Remove">✕</button></span>`).join('') : '<p>No targets plotted yet.</p>'}</div>
+  ${(() => { const w = R.stockOf(p); return w.he || w.heavy ? `<p class="warn">${collectText(w)} waiting at your factories. <button class="sm" data-act="collectall">Collect</button></p>` : ''; })()}
   <div class="cost">HE <b>${c.he}/${g.he + g.batteries.length}</b> (shells <b>${c.shells}/${p.res.shells}</b>) · heavy <b>${c.hv}/${g.sieges.length}</b> (shells <b>${c.heavy}/${p.res.heavy}</b>)</div>
   ${!ok ? '<p class="warn">Not enough guns or shells for this salvo.</p>' : ''}
   <div class="row"><button class="red big" data-act="fire" ${ts.plan.length && ok && !busy ? '' : 'disabled'}>Fire salvo (Enter)</button></div>`}
@@ -800,6 +803,29 @@ function renderRight() {
   $('own').innerHTML = hq ? `<div><span>HQ</span><b>${hq.hq.sand}·${hq.hq.conc}·${hq.hq.core}</b></div><div><span>Works supplied</span><b>${v.b.filter(b => b.type !== 'hq' && R.connected(sup, b) && !R.dead(b)).length} of ${v.b.filter(b => b.type !== 'hq' && !R.dead(b)).length}</b></div><div><span>Broken road/rail</span><b>${R.brokenNet(v).length}</b></div>` : '';
   $('log').innerHTML = S.log.slice(0, 50).map(l => `<div class="${l.cls}"><em>Turn ${l.t}</em>${esc(l.text)}</div>`).join('');
 }
+const collectText = g => [g.he ? `${g.he} shell${g.he === 1 ? '' : 's'}` : '', g.heavy ? `${g.heavy} heavy` : ''].filter(Boolean).join(' and ');
+function collectFx(p, b, g, quiet) {
+  log(`Collected ${collectText(g)} from the ${lc(bName(b))}.`, 'eco');
+  const at = footCenter(p.i, b.tiles); for (let i = 0; i < 8; i++) spawn('dust', at.clone().setY(1.2), 1.2);
+  boom(.15, 520, .25); if (!quiet) { renderUI(); saveStable(); }
+}
+const pops = new Map(); const popV = new THREE.Vector3();
+function updatePops() {
+  const p = S && S.phase === 'play' ? curP() : null;
+  const show = p && p.human && viewer === p.i && !busy && !$('screen')?.classList.contains('show');
+  const seen = new Set();
+  if (show) for (const b of p.b) {
+    if (!R.ready4pick(b)) continue; seen.add(b.id);
+    let el = pops.get(b.id);
+    if (!el) { el = document.createElement('button'); el.className = 'pop'; el.dataset.act = 'collect'; el.dataset.id = b.id; $('pops').appendChild(el); pops.set(b.id, el); }
+    const txt = `Collect ${collectText(b.stock)}`; if (el.textContent !== txt) el.textContent = txt;
+    popV.copy(footCenter(p.i, b.tiles)).setY(3.2).project(camera);
+    const vis = popV.z < 1 && Math.abs(popV.x) < 1.05 && Math.abs(popV.y) < 1.05;
+    el.style.display = vis ? '' : 'none';
+    if (vis) el.style.transform = `translate(${(popV.x + 1) / 2 * innerWidth}px, ${(1 - popV.y) / 2 * innerHeight}px) translate(-50%, -100%)`;
+  }
+  for (const [id, el] of pops) if (!seen.has(id)) { el.remove(); pops.delete(id); }
+}
 function renderUI() { renderTop(); renderLeft(); renderRight(); setViewButtons(); $('bottom').style.display = S && S.phase !== 'menu' ? '' : 'none'; drawPlan(); for (const bd of boards) bd.rings.children.forEach(r => r.material.opacity = ui.supplyView ? .85 : 0); }
 
 /* ---------------- screens ---------------- */
@@ -810,6 +836,7 @@ const RULES = `<div class="rules">
 <p><b>Goal.</b> Destroy the enemy headquarters. Nothing else ends the war: a player with only an HQ left can rebuild from foragers' scraps.</p>
 <p><b>Build.</b> Place your HQ, then mines on seams, power, factories, depots, stations, batteries, an airfield and siege guns. Bigger sizes cost more and take longer. Upgrade to level 3 and add one fit-out: camouflage, armour or efficiency.</p>
 <p><b>Supply.</b> Everything flows to the HQ. Trucks need roads and lose capacity on long routes; trains carry 8 loads per station level along any length of rail. A building with no route produces nothing. Damaged buildings, and a damaged HQ, produce less.</p>
+<p><b>Munitions.</b> Each factory line turns 1 coal, 1 iron and 2 MW into 1 shell a turn. Finished shells wait in the factory's store until you collect them (tap the Collect sign above the factory). A full store stops the lines, and a hit on the factory destroys half of what is waiting. Every shot uses a shell, field guns included.</p>
 <p><b>Rivers.</b> Roads and rails cross rivers on bridges. A broken bridge or road tile stops traffic until it is repaired or a detour exists.</p>
 <p><b>Recon.</b> Airfields fly recon over a zone: roads and rails show exactly, buildings only as rough "?" areas, wider on bigger maps. Shots into a zone scouted in the last two turns land true; others may land a tile off.</p>
 <p><b>The HQ.</b> HE shells only strip its sandbags. Concrete and the core need heavy shells from siege howitzers, fed by a level 2 factory set to heavy shells. While a working factory can reach it, the HQ restores 2 sandbags and 1 concrete a turn. So: find it, cut its supply lines, scout it, and siege it.</p>
@@ -876,7 +903,8 @@ async function startTurn() {
   const rep = R.economy(p);
   for (const b of rep.built) { log(`${bName(b)} is complete.`, 'eco'); refreshBuilding(p.i, b); }
   for (const b of p.b) refreshBuilding(p.i, b);
-  log(`Supply: ${rep.coal} coal and ${rep.iron} iron delivered, ${rep.mw} MW, +${rep.shells} shells${rep.heavy ? `, +${rep.heavy} heavy` : ''}.`, 'eco');
+  log(`Supply: ${rep.coal} coal and ${rep.iron} iron delivered, ${rep.mw} MW, factories made ${rep.shells} shells${rep.heavy ? ` and ${rep.heavy} heavy` : ''}${rep.shells || rep.heavy ? ' (collect them from the factory)' : ''}.`, 'eco');
+  if (rep.lines.some(l => l.full)) log('A factory store is full and its lines have stopped. Collect the shells.', 'bad');
   if (rep.stuck >= 3) log(`${Math.round(rep.stuck)} loads are stuck at the mines: more trucks, shorter roads or a railway would help.`, 'bad');
   S.ts = { plan: [], fired: false, flights: 0 };
   busy = false; ui.tab = warOn() ? 'war' : 'build';
@@ -891,7 +919,7 @@ async function replayIncoming(p) {
 }
 function reportIncoming(p, list) {
   for (const s of list) {
-    if (s.res === 'hit') log(`Enemy ${s.kind === 'heavy' ? 'heavy shell' : 'shell'} hit our ${lc(BT[s.type].name)} at ${R.coordName(s.c, s.r)}${s.destroyed ? ', and it is ruined' : ''}.`, s.destroyed ? 'bad' : 'hit');
+    if (s.res === 'hit') log(`Enemy ${s.kind === 'heavy' ? 'heavy shell' : 'shell'} hit our ${lc(BT[s.type].name)} at ${R.coordName(s.c, s.r)}${s.destroyed ? ', and it is ruined' : ''}${s.lostStock ? `, destroying ${collectText(s.lostStock)} waiting in its store` : ''}.`, s.destroyed ? 'bad' : 'hit');
     if (s.res === 'hq') log(s.layer === 'deflect' ? `A shell bounced off our HQ's concrete.` : `Our HQ was hit (${s.layer === 'sand' ? 'sandbags' : s.layer === 'conc' ? 'concrete cracked' : 'core damaged'}).`, 'bad');
     if (s.res === 'net') log(`Enemy fire cut our ${s.bridge ? 'bridge' : s.net && s.net.rail !== undefined ? 'railway' : 'road'} at ${R.coordName(s.c, s.r)}.`, 'hit');
     if (s.splash) log(`The blast also cut ${s.splash.length} nearby road or rail tile${s.splash.length > 1 ? 's' : ''}.`, 'hit');
@@ -1116,6 +1144,8 @@ document.addEventListener('click', e => {
     case 'desel': ui.selB = null; renderUI(); break;
     case 'upgrade': { const b = sel(); if (b && R.canAfford(p, R.upgradeCost(b))) { R.pay(p, R.upgradeCost(b)); b.lvl++; refreshBuilding(p.i, b); log(`${bName(b)} upgraded to level ${b.lvl}.`, 'eco'); after(p.i); } break; }
     case 'fit': { const b = sel(); const f = R.FITS[el.dataset.f]; if (b && !b.fit && R.canAfford(p, f.cost)) { R.pay(p, f.cost); b.fit = el.dataset.f; if (b.fit === 'armour') b.hp = b.hp.map(v => v > 0 ? v + 1 : v); refreshBuilding(p.i, b); log(`${bName(b)} fitted with ${lc(f.name)}.`, 'eco'); after(p.i); } break; }
+    case 'collect': { const b = p.b.find(x => x.id === +el.dataset.id); const g = b && R.collect(p, b); if (g) collectFx(p, b, g); break; }
+    case 'collectall': { const list = p.b.filter(R.ready4pick); for (const b of list) { const g = R.collect(p, b); if (g) collectFx(p, b, g, true); } if (list.length) { renderUI(); saveStable(); } break; }
     case 'fmode': { const b = sel(); if (b) { b.mode = el.dataset.m; after(p.i); } break; }
     case 'repair': { const b = sel(); if (b && R.repairSection(p, b)) { refreshBuilding(p.i, b); refreshFires(p.i); log(`Repair crews restored a section of our ${lc(bName(b))}.`, 'eco'); after(p.i); } break; }
     case 'demolish': { const b = sel(); if (b && R.demolish(p, b)) { const v = boards[p.i].vis.get(b.id); if (v) { boards[p.i].structures.remove(v.root, v.rubble, v.lvl); v.em.forEach(x => x.dead = true); boards[p.i].vis.delete(b.id); } ui.selB = null; refreshFires(p.i); refreshSeams(p.i); log(`${bName(b)} demolished.`, 'eco'); after(p.i); } break; }
@@ -1173,6 +1203,7 @@ function frame() {
   }
   if (cursor.visible) cursor.userData.ring.rotation.y += dt;
   if (S && S.phase === 'play' && Math.random() < dt * .08) { const x = rnd(-80, 80), z = (Math.random() < .5 ? 1 : -1) * (depth() + 40); flashAt(new THREE.Vector3(x, 4, z), 12, 0xffa050); boom(.1, 220, 2.2); }
+  updatePops();
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 

@@ -74,6 +74,7 @@ button.sm{min-height:32px;padding:4px 9px;font-size:14px}
 .pips i.x{background:#3a1d16;border-color:#7b3a2a}
 #bottom{left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px}
 #bottom input{font:16px Oswald,sans-serif;width:92px;min-height:40px;padding:6px 8px;background:#1a1914;color:var(--ink);border:1px solid #6d6650;border-radius:3px;text-transform:uppercase}
+#pops{position:fixed;inset:0;pointer-events:none;z-index:4}#pops .pop{position:absolute;left:0;top:0;pointer-events:auto;font-size:14px;padding:5px 10px;background:#7d2b1d;border:1px solid #d9a648;color:#f3e6c0;border-radius:3px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5);animation:popb 1.6s ease-in-out infinite}#pops .pop:hover{background:#963523}@keyframes popb{50%{margin-top:-4px}}
 #tip{position:fixed;z-index:6;pointer-events:none;background:rgba(18,17,13,.92);border:1px solid var(--line);border-radius:3px;padding:4px 8px;font-size:14px;display:none;white-space:nowrap}
 #banner{position:fixed;z-index:7;left:50%;top:22%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .35s}
 #banner.show{opacity:1}
@@ -161,7 +162,8 @@ summary{cursor:pointer;color:var(--brass);font-size:17px}
 </div>
 <div id="tip"></div>
 <div id="banner"><h2></h2><p></p></div>
+<div id="pops"></div>
 <div id="screen"></div>
-<script type="module" src="campaign/main.js?v=1.5.0"></script>
+<script type="module" src="campaign/main.js?v=1.6.0"></script>
 </body>
 </html>
