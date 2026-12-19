@@ -904,6 +904,8 @@ function showMenu() {
       <div class="mode"><h3>Versus CPU</h3><p>Face an enemy commander. A Recruit fires half-blind, a Veteran hunts methodically, a Marshal also uses flares and starts better supplied.</p>
         <div class="seg">${['Recruit', 'Veteran', 'Marshal'].map((n, i) => `<button data-act="diff" data-d="${i}" class="${(S?.diff ?? menuDiff) === i ? 'on' : ''}">${n}</button>`).join('')}</div>
         <button class="red big" data-act="start" data-mode="cpu">Take command</button></div>
+      <div class="mode"><h3>Campaign</h3><p>The slow war: big maps with rivers, roads, rails and bridges, upgrades, recon planes and an HQ to besiege.</p>
+        <a class="btnlink" href="campaign.html">Open campaign</a></div>
       <div class="mode"><h3>Two commanders</h3><p>Hot seat on one screen. Pass the device between turns, the other player looks away.</p>
         <button class="big" data-act="start" data-mode="pvp">Start a duel</button></div>
     </div>

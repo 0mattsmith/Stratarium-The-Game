@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stratarium campaign</title>
+<meta name="claude:search" content="Stratarium campaign is the slow-paced mode of a 3D First World War logistics and artillery strategy game. Players build an industrial base on a large grid with rivers, draw roads, railways and bridges, upgrade buildings, fly recon planes and besiege the enemy headquarters with siege howitzers. Play against a CPU commander or a second player on one screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Saira+Stencil+One&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--panel:rgba(28,27,21,.9);--panel2:rgba(44,42,32,.92);--line:#5c5641;--ink:#e8e0c6;--dim:#aaa287;--acc:#c9472f;--acc2:#e0603f;--brass:#cfae5f;--ok:#9ab35e;--p0:#8ea4bd;--p1:#b2bf72}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#8f8b77;color:var(--ink);font:16px/1.45 Oswald,"Arial Narrow",system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(20,16,8,.55) 100%)}
+#grain{position:fixed;inset:-50%;pointer-events:none;opacity:.13;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1.2s steps(6) infinite}
+@keyframes gr{0%{transform:translate(0,0)}33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}100%{transform:translate(0,0)}}
+@media (prefers-reduced-motion:reduce){#grain{animation:none}}
+.hud{position:fixed;z-index:5}
+#top{top:0;left:0;right:0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 14px;background:linear-gradient(rgba(22,21,16,.92),rgba(22,21,16,.75));border-bottom:1px solid var(--line)}
+#brand{font:22px/1 "Saira Stencil One",Oswald,sans-serif;color:var(--brass);letter-spacing:.04em}
+#turn{font-size:15px;color:var(--dim)}
+#turn b{color:var(--ink);font-weight:500}
+#res{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.chip{display:flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--line);background:rgba(0,0,0,.25);border-radius:3px;font-size:15px;white-space:nowrap}
+.chip i{width:10px;height:10px;display:inline-block;border-radius:2px}
+.chip span{color:var(--dim);font-size:13px}
+.tb{display:flex;gap:6px}
+button{font:inherit;color:var(--ink);background:#3b3829;border:1px solid #6d6650;border-radius:3px;padding:8px 12px;cursor:pointer;min-height:40px;transition:background .12s}
+button:hover:not(:disabled){background:#4b4733}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.red{background:#7d2b1d;border-color:#b2462f}
+button.red:hover:not(:disabled){background:#963523}
+button.on{background:#5d5436;border-color:var(--brass);color:#fff3cf}
+button.sm{min-height:32px;padding:4px 9px;font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.35);overflow:auto;backdrop-filter:blur(2px)}
+#left{top:64px;left:12px;width:312px;max-height:calc(100% - 140px)}
+#right{top:64px;right:12px;width:290px;max-height:calc(100% - 140px)}
+.panel h3{margin:0 0 8px;font:19px/1.1 "Saira Stencil One",Oswald,sans-serif;color:var(--brass);font-weight:400}
+.panel h4{margin:14px 0 6px;font-size:15px;font-weight:500;color:var(--dim);border-top:1px solid var(--line);padding-top:10px}
+.panel p{margin:4px 0 8px;font-size:15px;color:var(--dim)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row>button{flex:1 1 auto}
+.blist{display:grid;gap:5px;margin:8px 0}
+.bitem{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;padding:7px 10px}
+.bitem small{color:var(--dim);font-size:13px}
+.bitem b{font-weight:500}
+.bitem.done{opacity:.5}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}
+.seg button{padding:6px 4px;font-size:14px;line-height:1.15}
+.seg button small{display:block;font-size:12px;color:var(--dim)}
+.plan{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;min-height:30px}
+.pin{background:#5a2218;border:1px solid #a7432c;border-radius:3px;padding:2px 4px 2px 8px;font-size:14px;display:flex;align-items:center;gap:4px}
+.pin button{min-height:24px;padding:0 6px;background:none;border:0;color:#f0c0a8}
+.cost{font-size:14px;color:var(--dim);margin:4px 0 8px}
+.cost b{color:var(--ink);font-weight:500}
+.warn{color:#f08a6a}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;color:var(--dim)}
+.kv b{color:var(--ink);font-weight:500;text-align:right}
+.rep{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:14px;align-items:center}
+.rep .bar{height:7px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.rep .bar i{display:block;height:100%;background:var(--brass)}
+#log{font:14px/1.4 "Special Elite","Courier New",monospace;display:grid;gap:6px;max-height:40vh;overflow:auto}
+#log div{padding-left:8px;border-left:2px solid #5f5a45;color:#d6cdb0}
+#log .hit{border-color:var(--acc2)}#log .kill{border-color:#ff7a3c;color:#ffd7b0}
+#log .bad{border-color:#d33}#log .eco{border-color:var(--ok)}#log .info{border-color:#7b8fa8}
+#log em{font-style:normal;color:var(--dim);font-size:12px;display:block}
+.intel{display:grid;gap:4px;font-size:14px}
+.intel div{display:flex;justify-content:space-between;gap:8px}
+.pips{display:flex;gap:3px}
+.pips i{width:11px;height:11px;border:1px solid #8b8164;border-radius:2px;background:#c29a4a}
+.pips i.x{background:#3a1d16;border-color:#7b3a2a}
+#bottom{left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px}
+#bottom input{font:16px Oswald,sans-serif;width:92px;min-height:40px;padding:6px 8px;background:#1a1914;color:var(--ink);border:1px solid #6d6650;border-radius:3px;text-transform:uppercase}
+#tip{position:fixed;z-index:6;pointer-events:none;background:rgba(18,17,13,.92);border:1px solid var(--line);border-radius:3px;padding:4px 8px;font-size:14px;display:none;white-space:nowrap}
+#banner{position:fixed;z-index:7;left:50%;top:22%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .35s}
+#banner.show{opacity:1}
+#banner h2{margin:0;font:clamp(30px,5vw,52px)/1.05 "Saira Stencil One",sans-serif;color:#f1e6c4;text-shadow:0 3px 0 #2a241a,0 0 30px rgba(0,0,0,.6)}
+#banner p{margin:6px 0 0;font-size:18px;color:#efe3bf;text-shadow:0 2px 4px #000}
+#banner.hot h2{color:#ffb38a}
+#screen{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#screen.show{display:flex}
+#screen.dim{background:rgba(18,16,10,.55)}
+#screen.solid{background:#24221a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.02' numOctaves='4'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .12 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:24px 26px;max-width:640px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.title{font:clamp(44px,9vw,92px)/1 "Saira Stencil One",sans-serif;color:#efe1b8;margin:0;text-shadow:0 4px 0 #2b2518}
+.sub{font-size:18px;color:var(--dim);margin:6px 0 20px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.mode{border:1px solid var(--line);border-radius:4px;padding:14px;background:rgba(0,0,0,.2);display:grid;gap:10px;align-content:start}
+.mode h3{margin:0;font:22px "Saira Stencil One",sans-serif;color:var(--brass);font-weight:400}
+.mode p{margin:0;color:var(--dim);font-size:15px}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--brass);font-size:17px}
+.rules{font-size:15px;color:#d8d0b4;columns:2 260px;column-gap:24px}
+.rules p{margin:0 0 8px;break-inside:avoid}
+.rules b{color:var(--ink);font-weight:500}
+.big{font-size:18px;padding:12px 18px}
+.center{text-align:center}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.stats div{border:1px solid var(--line);padding:10px;border-radius:4px}
+.stats b{display:block;font-size:26px;font-weight:500}
+.stats span{font-size:14px;color:var(--dim)}
+.fac0{color:var(--p0)}.fac1{color:var(--p1)}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;background:#24221a;font:24px "Saira Stencil One",sans-serif;color:var(--brass)}
+.mobtog{display:none}
+@media (max-width:900px){
+ #right{display:none}#right.open{display:block;top:auto;bottom:70px;max-height:45%}
+ .mobtog{display:inline-flex}
+ #left{width:270px}
+}
+@media (max-width:620px){
+ #top{gap:6px;padding:6px 8px}#brand{font-size:18px}#res{margin-left:0}.chip{font-size:13px;padding:2px 6px}
+ #left{top:auto;bottom:60px;left:6px;right:6px;width:auto;max-height:38%}
+ #right.open{left:6px;right:6px;width:auto}
+ #bottom{bottom:6px;left:6px;right:6px;transform:none;flex-wrap:nowrap}
+ #bottom input,#coordGo{display:none}
+ #left h3{cursor:pointer}#left h3::after{content:" ▾";font-size:14px;color:var(--dim)}
+ #left.min{max-height:50px;overflow:hidden}#left.min h3::after{content:" ▸"}
+ #banner{top:30%}
+}
+</style>
+<style>
+.tog{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--dim);margin:8px 0}.tog input{width:18px;height:18px;margin-top:2px}
+.bitem{display:block;padding:0;border:1px solid #6d6650;border-radius:3px;background:#3b3829}.bitem.on{border-color:var(--brass);background:#4d4732}
+.bsel{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;width:100%;background:none;border:0;padding:7px 10px}.bsel small{grid-column:1/-1;color:var(--dim);font-size:13px}.bsel b{font-weight:500}
+.sizes{display:flex;gap:4px;padding:0 8px 8px}.sizes button{flex:1}
+.worklist{display:grid;gap:4px;max-height:34vh;overflow:auto}.worklist button{display:flex;justify-content:space-between;text-align:left}
+.seg button small{display:block;font-size:12px;color:var(--dim)}
+#left{width:340px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="loading">Stratarium campaign · moving up to the front…</div>
+<canvas id="c"></canvas>
+<div id="vig"></div><div id="grain"></div>
+<header id="top" class="hud">
+ <div id="brand">Stratarium</div>
+ <div id="turn"></div>
+ <div id="res"></div>
+ <div class="tb">
+  <button class="sm mobtog" id="btnLog">Dispatches</button>
+  <button class="sm" id="btnSnd" title="Sound">Sound on</button>
+  <button class="sm" id="btnMenu">Menu</button>
+ </div>
+</header>
+<aside id="left" class="hud panel"></aside>
+<aside id="right" class="hud panel">
+ <h3>Intelligence</h3><div id="intel" class="intel"></div>
+ <h4>Our works</h4><div id="own" class="intel"></div>
+ <h4>Dispatches</h4><div id="log"></div>
+</aside>
+<div id="bottom" class="hud">
+ <button class="sm" data-view="own" id="vOwn">Our sector</button>
+ <button class="sm" data-view="enemy" id="vEnemy">Enemy sector</button>
+ <button class="sm" data-view="over" id="vOver">Overview</button>
+ <input id="coord" maxlength="3" placeholder="C7" aria-label="Target coordinate" autocomplete="off">
+ <button class="sm" id="coordGo">Plot</button>
+</div>
+<div id="tip"></div>
+<div id="banner"><h2></h2><p></p></div>
+<div id="screen"></div>
+<script type="module" src="campaign/main.js?v=1.1.0"></script>
+</body>
+</html>

@@ -73,11 +73,11 @@ Ok "Signed in as $login"
 
 # ---- version bump + cache-buster
 $version = if (Test-Path 'VERSION') { (Get-Content 'VERSION' -Raw).Trim() } else { '1.0.0' }
-if ($version -notmatch '^\d+\.\d+\.\d+$') { $version = '1.0.0' }
+if ($version -match '^(\d+)\.(\d+)\.(\d+)') { $version = "$($Matches[1]).$($Matches[2]).$($Matches[3])" } else { $version = '1.0.0' }
 if ($bump) {
   Step "Bumping version ($bump)"
   $p = @($version.Split('.') | ForEach-Object { [int]$_ })
-  switch ($bump) { 'major' { $p = @($p[0] + 1, 0, 0) } 'minor' { $p = @($p[0], $p[1] + 1, 0) } default { $p = @($p[0], $p[1], $p[2] + 1) } }
+  switch ($bump) { 'major' { $p = @(($p[0] + 1), 0, 0) } 'minor' { $p = @($p[0], ($p[1] + 1), 0) } default { $p = @($p[0], $p[1], ($p[2] + 1)) } }
   $old = $version; $version = $p -join '.'
   Write-Utf8 'VERSION' "$version`n"
   Ok "$old -> $version"
@@ -85,6 +85,12 @@ if ($bump) {
 $html = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'index.html'))
 $html2 = [regex]::Replace($html, 'src="game\.js(\?v=[^"]*)?"', "src=`"game.js?v=$version`"")
 if ($html2 -ne $html) { Write-Utf8 'index.html' $html2 }
+$cp = Join-Path $PSScriptRoot 'campaign.html'
+if (Test-Path $cp) {
+  $c1 = [IO.File]::ReadAllText($cp)
+  $c2 = [regex]::Replace($c1, 'src="campaign/main\.js(\?v=[^"]*)?"', "src=`"campaign/main.js?v=$version`"")
+  if ($c2 -ne $c1) { Write-Utf8 'campaign.html' $c2 }
+}
 if (-not (Test-Path '.nojekyll')) { Write-Utf8 '.nojekyll' "`n" }
 
 # ---- repository

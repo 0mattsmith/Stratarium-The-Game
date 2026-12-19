@@ -5,6 +5,8 @@ A 3D turn-based artillery and logistics game set on a muddy First World War styl
 - 1 player against a CPU commander (Recruit, Veteran or Marshal)
 - 2 players hot seat on one screen
 
+**Campaign mode** (`campaign.html`) is the slow war: 20×20 to 40×40 maps with rivers, buildings you size, upgrade and fit out, roads and rails you draw yourself (with bridges), trucks and trains that carry everything through your HQ, recon planes that only give rough areas, and a fortified HQ. To take an enemy HQ you cut the roads feeding its repairs, photograph it so your shells land true, then break its concrete with siege howitzers.
+
 ## Running it
 
 It is a static web page: plain HTML and JavaScript using [Three.js](https://threejs.org/) 0.180 from the jsDelivr CDN. No build step.
@@ -16,6 +18,8 @@ It is a static web page: plain HTML and JavaScript using [Three.js](https://thre
 
 - `index.html`: page layout, HUD and styles
 - `game.js`: rules, economy, CPU commander, 3D scene, effects and UI
+- `campaign.html`, `campaign/main.js`: campaign page, 3D board and controls
+- `campaign/rules.js`: campaign rules, supply network, economy and CPU commander (pure logic)
 
 All art is generated in code (no image or sound files).
 
